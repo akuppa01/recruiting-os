@@ -5,7 +5,9 @@ import { getStoreAsync } from "./store";
 import { enqueueIngestion } from "./enqueue";
 import { hasEnqueue } from "./enqueue";
 import { discoverJobs, processWithin } from "./mvp";
-import { setTracking, TRACK_STATUSES } from "./tracking";
+import { OUTREACH_CHANNELS, OUTREACH_STATUSES, readTracking, setTracking, TRACK_STATUSES } from "./tracking";
+import { importTracking } from "./tracking-import";
+import { SupabaseStore } from "@ros/db";
 import { err, json, UUID_RE, withAuth } from "./http";
 import { answerQuestion } from "./chief";
 
@@ -145,10 +147,61 @@ export const postDiscover = withAuth(async (_req, ctx) => {
   return json(await discoverJobs(store, ctx));
 });
 
+const DateStr = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const OutreachBody = z.object({
+  id: z.string().max(40).optional(),
+  name: z.string().min(1).max(200),
+  title: z.string().max(300).optional(),
+  channel: z.enum(OUTREACH_CHANNELS).optional(),
+  sentAt: DateStr.nullable().optional(),
+  status: z.enum(OUTREACH_STATUSES).optional(),
+  followUpAt: DateStr.nullable().optional(),
+  notes: z.string().max(2000).optional(),
+});
 const TrackingBody = z.object({
   status: z.enum(TRACK_STATUSES).nullable().optional(),
   notes: z.string().max(5000).optional(),
-  followUpAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
+  followUpAt: DateStr.nullable().optional(),
+  appliedOn: DateStr.nullable().optional(),
+  resumeVersion: z.string().max(300).optional(),
+  confirmed: z.boolean().optional(),
+  confirmationNote: z.string().max(500).optional(),
+  outreach: z.array(OutreachBody).max(50).optional(),
+  removeOutreachIds: z.array(z.string().max(40)).max(50).optional(),
+});
+const ImportBody = z.object({
+  dryRun: z.boolean().optional(),
+  items: z.array(z.object({
+    jobId: z.string().regex(UUID_RE).optional(),
+    company: z.string().min(1).max(200),
+    title: z.string().min(1).max(300),
+    link: z.string().max(2000).optional(),
+    location: z.string().max(200).optional(),
+    create: z.boolean().optional(),
+    tracking: TrackingBody,
+  })).min(1).max(100),
+});
+
+// GET /api/tracking -> every job that has tracking, with its tracking (status, resume, confirmation, outreach).
+export const getTrackingList = withAuth(async (_req, ctx) => {
+  const store = await getStoreAsync();
+  if (!(store instanceof SupabaseStore)) return err(503, "tracking_needs_supabase");
+  const rows = await store.searchJobs(ctx, { limit: 2000 });
+  const jobs = rows.map((r) => ({ id: r.id, company: r.normalized.company, title: r.normalized.title, stage: r.stage, tracking: readTracking(r.normalized) }))
+    .filter((j) => j.tracking.status || j.tracking.outreach.length || j.tracking.resumeVersion);
+  return json({ jobs });
+});
+
+// POST /api/tracking/import -> match each item to a job (id, else company + title), create it if missing, apply its tracking.
+export const postTrackingImport = withAuth(async (req, ctx) => {
+  const b = await readJson(req);
+  if (!b.ok) return b.res;
+  const parsed = ImportBody.safeParse(b.body);
+  if (!parsed.success) return err(400, "invalid_request", parsed.error.flatten());
+  const store = await getStoreAsync();
+  if (!(store instanceof SupabaseStore)) return err(503, "tracking_needs_supabase");
+  const results = await importTracking(store, ctx, parsed.data.items, parsed.data.dryRun ?? false);
+  return json({ dryRun: parsed.data.dryRun ?? false, results });
 });
 
 export const putTracking = (id: string) => withAuth(async (req, ctx) => {

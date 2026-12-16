@@ -77,7 +77,7 @@ export default async function Explorer({ searchParams }: { searchParams: Promise
                 </dl>
               )}
               {!isDemoMode() && (
-                <TrackingPanel key={sel.id} jobId={sel.id} applyUrl={sel.applyUrl ?? null} status={sel.tracking?.status ?? null} notes={sel.tracking?.notes ?? ""} followUpAt={sel.tracking?.followUpAt ?? null} />
+                <TrackingPanel key={sel.id} jobId={sel.id} applyUrl={sel.applyUrl ?? null} tracking={sel.tracking ?? null} />
               )}
             </>
           )}
