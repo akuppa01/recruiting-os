@@ -164,6 +164,7 @@ const TrackingBody = z.object({
   followUpAt: DateStr.nullable().optional(),
   appliedOn: DateStr.nullable().optional(),
   resumeVersion: z.string().max(300).optional(),
+  resumeUrl: z.string().max(1000).refine((v) => v === "" || /^https:\/\//.test(v), "must be an https link").optional(),
   confirmed: z.boolean().optional(),
   confirmationNote: z.string().max(500).optional(),
   outreach: z.array(OutreachBody).max(50).optional(),

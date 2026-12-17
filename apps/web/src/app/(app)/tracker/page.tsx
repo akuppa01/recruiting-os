@@ -25,7 +25,7 @@ type Row = JobView & { tracking: Tracking };
 function sample(): Row[] {
   const t: Tracking = {
     status: "applied", notes: "Sample row: demo mode only.", followUpAt: null, appliedAt: "2026-12-16T12:00:00.000Z",
-    resumeVersion: "targets/sample (v4)", confirmed: true, confirmationNote: "Confirmation email Dec 16", outreach: [
+    resumeVersion: "targets/sample (v4)", resumeUrl: "", confirmed: true, confirmationNote: "Confirmation email Dec 16", outreach: [
       { id: "c1", name: "Sample Hiring Manager", title: "Director, Product Marketing", channel: "linkedin", sentAt: "2026-12-16", status: "pending", followUpAt: "2026-12-19", notes: "", updatedAt: null },
       { id: "c2", name: "Sample Recruiter", title: "University Recruiter", channel: "email", sentAt: "2026-12-16", status: "accepted", followUpAt: "2026-12-20", notes: "", updatedAt: null },
     ],
@@ -92,7 +92,7 @@ export default async function Tracker({ searchParams }: { searchParams: Promise<
                     </td>
                     <td className="p-3">{s ? <Badge tone={s.tone}>{s.label}</Badge> : "–"}</td>
                     <td className="p-3 whitespace-nowrap">{day(r.tracking.appliedAt)}</td>
-                    <td className="p-3">{r.tracking.resumeVersion || "–"}</td>
+                    <td className="p-3">{r.tracking.resumeUrl ? <a href={r.tracking.resumeUrl} target="_blank" rel="noreferrer" className="underline underline-offset-2">{r.tracking.resumeVersion || "Open resume"}</a> : (r.tracking.resumeVersion || "–")}</td>
                     <td className="p-3">{r.tracking.confirmed ? <Badge tone="good">Yes</Badge> : <Badge tone="neutral">Not yet</Badge>}{r.tracking.confirmationNote && <span className="block text-soft mt-1">{r.tracking.confirmationNote}</span>}</td>
                     <td className="p-3 whitespace-nowrap">{c.total ? <>{c.pending} pending<span className="block text-soft">{c.accepted} accepted · {c.replied} replied</span></> : "None yet"}</td>
                     <td className={`p-3 whitespace-nowrap ${f && f <= t ? "text-rust font-medium" : ""}`}>{day(f)}</td>

@@ -57,3 +57,11 @@ describe("import matching", () => {
     expect(matchJob(jobs, "Intuit", "Product Marketing Intern")).toBeNull();
   });
 });
+
+describe("resume link", () => {
+  it("keeps only https links", () => {
+    expect(applyTrackingPatch({ ...EMPTY_TRACKING, outreach: [] }, { resumeUrl: "https://drive.google.com/file/d/x/view" }).resumeUrl).toBe("https://drive.google.com/file/d/x/view");
+    expect(applyTrackingPatch({ ...EMPTY_TRACKING, outreach: [] }, { resumeUrl: "javascript:alert(1)" }).resumeUrl).toBe("");
+    expect(readTracking({ tracking: { resumeUrl: "http://x.com" } }).resumeUrl).toBe("");
+  });
+});

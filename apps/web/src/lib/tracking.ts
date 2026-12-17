@@ -30,18 +30,20 @@ export interface Tracking {
   followUpAt: string | null;
   appliedAt: string | null;
   resumeVersion: string;      // e.g. "targets/anduril (v4)"
+  resumeUrl: string;          // link to the exact file that was submitted (e.g. Google Drive)
   confirmed: boolean;         // the company confirmed receipt (email or portal)
   confirmationNote: string;   // where the confirmation is, e.g. "confirmation email Dec 16"
   outreach: OutreachEntry[];
 }
 export const EMPTY_TRACKING: Tracking = {
-  status: null, notes: "", followUpAt: null, appliedAt: null, resumeVersion: "", confirmed: false, confirmationNote: "", outreach: [],
+  status: null, notes: "", followUpAt: null, appliedAt: null, resumeVersion: "", resumeUrl: "", confirmed: false, confirmationNote: "", outreach: [],
 };
 
 const STAGE_FOR: Partial<Record<TrackStatus, JobStage>> = { queued: "applying", applied: "applied", ready_to_contact: "applied", interviewing: "interviewing", offer: "offer", rejected: "rejected" };
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const str = (v: unknown, max = 5000) => (typeof v === "string" ? v.slice(0, max) : "");
+export const safeUrl = (v: unknown): string => { try { return typeof v === "string" && /^https:$/.test(new URL(v).protocol) ? v.slice(0, 1000) : ""; } catch { return ""; } };
 const date = (v: unknown) => (typeof v === "string" && DATE_RE.test(v) ? v : null);
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -69,6 +71,7 @@ export function readTracking(normalized: unknown): Tracking {
     followUpAt: typeof t.followUpAt === "string" ? t.followUpAt : null,
     appliedAt: typeof t.appliedAt === "string" ? t.appliedAt : null,
     resumeVersion: str(t.resumeVersion, 300),
+    resumeUrl: safeUrl(t.resumeUrl),
     confirmed: t.confirmed === true,
     confirmationNote: str(t.confirmationNote, 500),
     outreach: readOutreach(t.outreach),
@@ -82,7 +85,7 @@ export interface OutreachInput {
 export interface TrackingPatch {
   status?: TrackStatus | null; notes?: string; followUpAt?: string | null;
   appliedOn?: string | null;            // YYYY-MM-DD the application went in (defaults to today when status becomes applied)
-  resumeVersion?: string; confirmed?: boolean; confirmationNote?: string;
+  resumeVersion?: string; resumeUrl?: string; confirmed?: boolean; confirmationNote?: string;
   outreach?: OutreachInput[];           // upserted by id, else by name (case-insensitive) + channel; existing entries are never dropped
   removeOutreachIds?: string[];         // explicit removal only
 }
@@ -124,6 +127,7 @@ export function applyTrackingPatch(cur: Tracking, patch: TrackingPatch, now = ne
     followUpAt: patch.followUpAt !== undefined ? patch.followUpAt : cur.followUpAt,
     appliedAt: cur.appliedAt,
     resumeVersion: patch.resumeVersion !== undefined ? patch.resumeVersion : cur.resumeVersion,
+    resumeUrl: patch.resumeUrl !== undefined ? safeUrl(patch.resumeUrl) : cur.resumeUrl,
     confirmed: patch.confirmed !== undefined ? patch.confirmed : cur.confirmed,
     confirmationNote: patch.confirmationNote !== undefined ? patch.confirmationNote : cur.confirmationNote,
     outreach: (patch.outreach?.length || patch.removeOutreachIds?.length)

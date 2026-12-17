@@ -21,6 +21,7 @@ export function TrackingPanel({ jobId, applyUrl, tracking }: Props) {
   const [f, setF] = useState(t?.followUpAt ?? "");
   const [ap, setAp] = useState(t?.appliedAt ? t.appliedAt.slice(0, 10) : "");
   const [rv, setRv] = useState(t?.resumeVersion ?? "");
+  const [ru, setRu] = useState(t?.resumeUrl ?? "");
   const [cf, setCf] = useState(t?.confirmed ?? false);
   const [cn, setCn] = useState(t?.confirmationNote ?? "");
   const [busy, setBusy] = useState(false);
@@ -63,6 +64,8 @@ export function TrackingPanel({ jobId, applyUrl, tracking }: Props) {
       <div>
         <label htmlFor="rv" className="text-sm text-soft block mb-1">Resume version used</label>
         <input id="rv" value={rv} onChange={(e) => setRv(e.target.value)} className="field" maxLength={300} placeholder="e.g. targets/anduril (v4)" />
+        <input aria-label="Link to the resume file" value={ru} onChange={(e) => setRu(e.target.value)} className="field mt-2" maxLength={1000} placeholder="https:// link to the exact file sent" />
+        {t?.resumeUrl && <a href={t.resumeUrl} target="_blank" rel="noreferrer" className="text-sm underline mt-1 inline-block">Open the resume that was sent</a>}
       </div>
       <div>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={cf} onChange={(e) => setCf(e.target.checked)} /> Company confirmed the application</label>
@@ -74,7 +77,7 @@ export function TrackingPanel({ jobId, applyUrl, tracking }: Props) {
       </div>
       <div className="flex items-center gap-3">
         <button type="button" className="btn" disabled={busy}
-          onClick={() => save({ notes: n, followUpAt: f || null, appliedOn: ap || null, resumeVersion: rv, confirmed: cf, confirmationNote: cn }, "Saved.")}>Save details</button>
+          onClick={() => save({ notes: n, followUpAt: f || null, appliedOn: ap || null, resumeVersion: rv, resumeUrl: ru.trim(), confirmed: cf, confirmationNote: cn }, "Saved.")}>Save details</button>
         <p role="status" className="text-sm text-soft">{msg}</p>
       </div>
       <OutreachEditor outreach={t?.outreach ?? []} busy={busy} save={save} />
