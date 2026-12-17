@@ -33,7 +33,7 @@ describe("tracking", () => {
       { name: "C", channel: "email", status: "accepted" },
     ] }, now);
     expect(nextFollowUp(t)).toBe("2026-12-19");
-    expect(outreachCounts(t)).toEqual({ total: 3, pending: 1, accepted: 1, replied: 1, other: 0 });
+    expect(outreachCounts(t)).toEqual({ total: 3, drafted: 0, sent: 3, pending: 1, accepted: 1, replied: 1, other: 0 });
   });
 });
 

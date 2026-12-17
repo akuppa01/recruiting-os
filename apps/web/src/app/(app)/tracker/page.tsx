@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Badge, Empty, PageHeader, type Tone } from "@/components/ui";
-import { getJobs, isDemoMode, type JobView } from "@/lib/data";
+import { getTrackedJobs, isDemoMode, type JobView } from "@/lib/data";
 import { nextFollowUp, outreachCounts, type OutreachEntry, type Tracking } from "@/lib/tracking";
 
 export const dynamic = "force-dynamic";
@@ -35,7 +35,7 @@ function sample(): Row[] {
 
 export default async function Tracker({ searchParams }: { searchParams: Promise<{ show?: string }> }) {
   const sp = await searchParams;
-  const all = await getJobs();
+  const all = await getTrackedJobs();
   let rows: Row[] = all.filter((j): j is Row => !!j.tracking && (!!j.tracking.status || j.tracking.outreach.length > 0 || !!j.tracking.resumeVersion));
   if (isDemoMode() && rows.length === 0) rows = sample();
   if (sp.show !== "all") rows = rows.filter((r) => r.tracking.status !== "saved" || r.tracking.outreach.length > 0);
@@ -43,15 +43,16 @@ export default async function Tracker({ searchParams }: { searchParams: Promise<
 
   const t = today();
   const applied = rows.filter((r) => r.tracking.appliedAt).length;
-  const contacts = rows.reduce((n, r) => n + r.tracking.outreach.length, 0);
+  const contacts = rows.reduce((n, r) => n + outreachCounts(r.tracking).sent, 0);
+  const drafted = rows.reduce((n, r) => n + outreachCounts(r.tracking).drafted, 0);
   const waiting = rows.reduce((n, r) => n + outreachCounts(r.tracking).pending, 0);
   const due = rows.filter((r) => { const f = nextFollowUp(r.tracking); return f && f <= t; }).length;
 
   return (
     <>
       <PageHeader title="Application tracker" lede="Every application, the resume used, whether it was confirmed, and who you reached out to at the company." />
-      <dl className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
-        {[["Applications", applied], ["People contacted", contacts], ["Waiting on a reply", waiting], ["Follow-ups due", due]].map(([k, v]) => (
+      <dl className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-6">
+        {[["Applications", applied], ["Messages sent", contacts], ["Drafted, not sent", drafted], ["Waiting on a reply", waiting], ["Follow-ups due", due]].map(([k, v]) => (
           <div key={k as string} className="panel p-4"><dt className="text-sm text-soft">{k}</dt><dd className="font-serif text-2xl tabular-nums">{v}</dd></div>
         ))}
       </dl>
@@ -94,7 +95,7 @@ export default async function Tracker({ searchParams }: { searchParams: Promise<
                     <td className="p-3 whitespace-nowrap">{day(r.tracking.appliedAt)}</td>
                     <td className="p-3">{r.tracking.resumeUrl ? <a href={r.tracking.resumeUrl} target="_blank" rel="noreferrer" className="underline underline-offset-2">{r.tracking.resumeVersion || "Open resume"}</a> : (r.tracking.resumeVersion || "–")}</td>
                     <td className="p-3">{r.tracking.confirmed ? <Badge tone="good">Yes</Badge> : <Badge tone="neutral">Not yet</Badge>}{r.tracking.confirmationNote && <span className="block text-soft mt-1">{r.tracking.confirmationNote}</span>}</td>
-                    <td className="p-3 whitespace-nowrap">{c.total ? <>{c.pending} pending<span className="block text-soft">{c.accepted} accepted · {c.replied} replied</span></> : "None yet"}</td>
+                    <td className="p-3 whitespace-nowrap">{c.total ? <>{c.sent} sent{c.drafted ? `, ${c.drafted} drafted` : ""}<span className="block text-soft">{c.pending} pending · {c.accepted} accepted · {c.replied} replied</span></> : "None yet"}</td>
                     <td className={`p-3 whitespace-nowrap ${f && f <= t ? "text-rust font-medium" : ""}`}>{day(f)}</td>
                     <td className="p-3 max-w-[18rem]">{r.tracking.notes || "–"}</td>
                   </tr>

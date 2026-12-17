@@ -147,9 +147,11 @@ export function nextFollowUp(t: Tracking): string | null {
 }
 
 export function outreachCounts(t: Tracking) {
-  const c = { total: t.outreach.length, pending: 0, accepted: 0, replied: 0, other: 0 };
+  const c = { total: t.outreach.length, drafted: 0, sent: 0, pending: 0, accepted: 0, replied: 0, other: 0 };
   for (const o of t.outreach) {
-    if (o.status === "pending" || o.status === "drafted") c.pending++;
+    if (o.status === "drafted") { c.drafted++; continue; }
+    c.sent++;
+    if (o.status === "pending") c.pending++;
     else if (o.status === "accepted") c.accepted++;
     else if (o.status === "replied" || o.status === "meeting") c.replied++;
     else c.other++;

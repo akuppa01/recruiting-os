@@ -35,6 +35,14 @@ export async function getJobs(): Promise<demo.JobView[]> {
   return rows.map(toJobView);
 }
 
+/** Jobs that carry tracking (status, outreach or resume). Reads past the 500 most recent jobs so older tracked jobs still show. */
+export async function getTrackedJobs(): Promise<demo.JobView[]> {
+  const l = await live();
+  if (!l) return isDemoMode() ? demoJobsFromStore() : [];
+  const rows = await l.store.searchJobs(l.ctx, { limit: 5000 });
+  return rows.map(toJobView).filter((j) => j.tracking && (j.tracking.status || j.tracking.outreach.length || j.tracking.resumeVersion));
+}
+
 async function demoJobsFromStore(): Promise<demo.JobView[]> {
   const { getStoreAsync, DEMO_CTX } = await import("./store");
   const rows = await (await getStoreAsync()).searchJobs(DEMO_CTX, { limit: 200 });
